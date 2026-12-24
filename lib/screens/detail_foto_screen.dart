@@ -1,10 +1,7 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-
 import '../models/foto_dokumentasi.dart';
 
-/// Layar detail satu foto dokumentasi.
 class DetailFotoScreen extends StatefulWidget {
   const DetailFotoScreen({
     super.key,
@@ -22,6 +19,7 @@ class DetailFotoScreen extends StatefulWidget {
 class _DetailFotoScreenState extends State<DetailFotoScreen> {
   final TransformationController _controller = TransformationController();
   bool _sudahDiperbesar = false;
+  bool _tampilkanWatermark = true;
 
   @override
   void dispose() {
@@ -33,7 +31,7 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
     setState(() {
       _sudahDiperbesar = !_sudahDiperbesar;
       _controller.value = _sudahDiperbesar
-          ? Matrix4.identity().scaled(2.5)
+          ? Matrix4.diagonal3Values(2.5, 2.5, 1.0)
           : Matrix4.identity();
     });
   }
@@ -47,33 +45,87 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
   @override
   Widget build(BuildContext context) {
     final foto = widget.foto;
-    final pathFoto = widget.pathFoto;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(foto.judul),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: _tampilkanWatermark
+                ? 'Sembunyikan watermark'
+                : 'Tampilkan watermark',
+            icon: Icon(
+              _tampilkanWatermark ? Icons.subtitles : Icons.subtitles_off,
+            ),
+            onPressed: () {
+              setState(() => _tampilkanWatermark = !_tampilkanWatermark);
+            },
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: GestureDetector(
-              onDoubleTap: _alihZoom,
-              child: InteractiveViewer(
-                transformationController: _controller,
-                minScale: 1,
-                maxScale: 4,
-                child: Image.file(
-                  File(pathFoto),
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Center(
-                      child: Icon(Icons.broken_image, size: 64),
-                    );
-                  },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  onDoubleTap: _alihZoom,
+                  child: InteractiveViewer(
+                    transformationController: _controller,
+                    minScale: 1,
+                    maxScale: 4,
+                    child: Image.file(
+                      File(widget.pathFoto),
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Center(
+                          child: Icon(Icons.broken_image, size: 64),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
+                if (_tampilkanWatermark)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            foto.judul,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            _formatWaktu(foto.waktuAmbil),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           Padding(
@@ -89,8 +141,7 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
                 Text('Diambil pada ${_formatWaktu(foto.waktuAmbil)}'),
                 const SizedBox(height: 4),
                 const Text(
-                  'Cubit (pinch) atau ketuk dua kali untuk '
-                  'memperbesar foto.',
+                  'Cubit (pinch) atau ketuk dua kali untuk memperbesar foto.',
                 ),
               ],
             ),
